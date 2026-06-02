@@ -1,0 +1,33 @@
+{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="row justify-content-center my-5">
+    <div class="col-md-4">
+        <div class="card shadow p-4 rounded-4 bg-white">
+            <h3 class="fw-bold text-center mb-4 text-danger"><i class="fa-solid fa-right-to-bracket me-2"></i>Login</h3>
+            <form method="POST">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button type="submit" class="btn btn-danger w-100 rounded-pill mt-3 py-2 fw-bold">Sign In</button>
+            </form>
+        </div>
+    </div>
+</div>
+<style>
+    /* Form input fields ko sundar karne ke liye */
+    form input {
+        display: block;
+        width: 100%;
+        padding: 0.375rem 0.75rem;
+        font-size: 1rem;
+        font-weight: 400;
+        line-height: 1.5;
+        color: #212529;
+        background-color: #fff;
+        background-clip: padding-box;
+        border: 1px solid #ced4da;
+        border-radius: 20px;
+        margin-bottom: 15px;
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,231 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="container my-5">
+    <div class="row g-4">
+        <div class="col-md-8">
+            <div class="card p-4 shadow-sm border-0 bg-white rounded-3">
+                <h4 class="fw-bold text-dark mb-4">
+                    <i class="fa-solid fa-basket-shopping text-danger me-2"></i>Your Food Basket
+                </h4>
+                <div id="cart-items-container"></div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card p-4 mb-4 border-0 shadow-sm rounded-3 bg-white">
+                <h5 class="fw-bold text-dark mb-3">
+                    <i class="fa-solid fa-credit-card me-2 text-danger"></i>Select Payment Method
+                </h5>
+                <hr class="text-muted opacity-25">
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="radio" name="payment_method" id="payOnline" value="ONLINE" checked>
+                    <label class="form-check-label fw-semibold text-dark" for="payOnline">
+                        Online Payment (Card / Stripe)
+                    </label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="payment_method" id="payCOD" value="COD">
+                    <label class="form-check-label fw-semibold text-dark" for="payCOD">
+                        Cash on Delivery (COD)
+                    </label>
+                </div>
+            </div>
+
+            <div class="card p-4 shadow-sm border-0 bg-white rounded-3">
+                <h4 class="fw-bold text-dark mb-4">Order Summary</h4>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Subtotal</span>
+                    <span class="fw-bold" id="cart-subtotal">Rs. 0.00</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Delivery Fee</span>
+                    <span class="text-success fw-bold">FREE</span>
+                </div>
+                <div class="d-flex justify-content-between mb-3 pb-3 border-bottom">
+                    <span class="text-muted">Taxes (GST)</span>
+                    <span class="fw-bold">Rs. 0.00</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <span class="fs-5 fw-bold">Total Amount</span>
+                    <span class="fs-4 fw-bold text-danger" id="cart-total">Rs. 0.00</span>
+                </div>
+                <button class="btn btn-danger w-100 py-2.5 rounded-pill fw-semibold shadow-sm" onclick="proceedToCheckout()">
+                    <i class="fa-solid fa-arrow-right me-2"></i>Place Order
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="checkoutSuccessModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 text-center p-4">
+            <div class="modal-body">
+                <div class="text-success mb-3">
+                    <i class="fa-solid fa-circle-check fa-4x mb-2" style="color: #198754;"></i>
+                </div>
+                <h3 class="fw-bold text-dark mb-2">Order Confirmed! 🎉</h3>
+                <p class="text-muted small px-3">Zabardast! Your food basket has been safely sent to the kitchen and is being prepared.</p>
+                <button class="btn btn-danger w-100 py-2.5 rounded-pill fw-semibold mt-3 shadow-sm" onclick="redirectToOrders()">
+                    <i class="fa-solid fa-truck-fast me-2"></i>Track Your Order Status
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const urlParams = new URLSearchParams(window.location.search);
+    
+    if (urlParams.get('payment') === 'success') {
+        // Clear local basket configuration
+        localStorage.removeItem('cart');
+        
+        if (typeof updateCartBadge === "function") {
+            updateCartBadge();
+        }
+        
+        let successModalElement = document.getElementById('checkoutSuccessModal');
+        if (successModalElement) {
+            let myModal = new bootstrap.Modal(successModalElement);
+            myModal.show();
+        }
+    }
+    renderCart();
+});
+
+function renderCart() {
+    let cart = JSON.parse(localStorage.getItem('cart')) || [];
+    let container = document.getElementById('cart-items-container');
+    let subtotalElement = document.getElementById('cart-subtotal');
+    let totalElement = document.getElementById('cart-total');
+    
+    if (cart.length === 0) {
+        container.innerHTML = `
+            <div class="text-center py-5">
+                <i class="fa-solid fa-basket-shopping display-1 text-muted mb-3"></i>
+                <h5 class="text-muted">Your basket is empty!</h5>
+                <a href="/" class="btn btn-outline-danger btn-sm rounded-pill px-4 mt-2">Order Now</a>
+            </div>`;
+        subtotalElement.innerText = "Rs. 0.00";
+        totalElement.innerText = "Rs. 0.00";
+        return;
+    }
+
+    let html = '';
+    let subtotal = 0;
+
+    cart.forEach((item, index) => {
+        let itemTotal = item.price * item.quantity;
+        subtotal += itemTotal;
+        let imgUrl = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=100";
+        if (item.name.toLowerCase().includes('burger')) imgUrl = "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?q=80&w=150";
+        else if (item.name.toLowerCase().includes('pulao') || item.name.toLowerCase().includes('rice')) imgUrl = "https://images.unsplash.com/photo-1633945274405-b6c8069047b0?q=80&w=150";
+        else if (item.name.toLowerCase().includes('pizza')) imgUrl = "https://images.unsplash.com/photo-1534308983496-4fabb1a015ee?q=80&w=150";
+        else if (item.name.toLowerCase().includes('mint')) imgUrl = "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?q=80&w=150";
+
+        html += `
+        <div class="d-flex align-items-center justify-content-between py-3 border-bottom">
+            <div class="d-flex align-items-center gap-3">
+                <img src="${imgUrl}" class="rounded shadow-sm" style="width: 70px; height: 70px; object-fit: cover;">
+                <div>
+                    <h6 class="fw-bold mb-1">${item.name}</h6>
+                    <span class="text-muted small">Rs. ${item.price} each</span>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-4">
+                <div class="input-group input-group-sm" style="width: 110px;">
+                    <button class="btn btn-outline-secondary" onclick="changeQuantity(${index}, -1)">-</button>
+                    <input type="text" class="form-control text-center bg-light fw-bold" value="${item.quantity}" readonly>
+                    <button class="btn btn-outline-secondary" onclick="changeQuantity(${index}, 1)">+</button>
+                </div>
+                <span class="fw-bold text-dark" style="width: 90px; text-align: right;">Rs. ${itemTotal.toFixed(2)}</span>
+                <button class="btn btn-sm btn-link text-danger p-0" onclick="removeItem(${index})">
+                    <i class="fa-solid fa-trash-can fs-5"></i>
+                </button>
+            </div>
+        </div>`;
+    });
+
+    container.innerHTML = html;
+    subtotalElement.innerText = `Rs. ${subtotal.toFixed(2)}`;
+    totalElement.innerText = `Rs. ${subtotal.toFixed(2)}`;
+}
+
+function changeQuantity(index, amount) {
+    let cart = JSON.parse(localStorage.getItem('cart')) || [];
+    cart[index].quantity += amount;
+    if (cart[index].quantity <= 0) cart.splice(index, 1);
+    localStorage.setItem('cart', JSON.stringify(cart));
+    renderCart();
+    if (typeof updateCartBadge === "function") updateCartBadge();
+}
+
+function removeItem(index) {
+    let cart = JSON.parse(localStorage.getItem('cart')) || [];
+    cart.splice(index, 1);
+    localStorage.setItem('cart', JSON.stringify(cart));
+    renderCart();
+    if (typeof updateCartBadge === "function") updateCartBadge();
+}
+
+function proceedToCheckout() {
+    let cart = JSON.parse(localStorage.getItem('cart')) || [];
+    if (cart.length === 0) return alert("Your cart is empty!");
+
+    // 🎯 Dynamically collect radio selection values
+    const selectedMethod = document.querySelector('input[name="payment_method"]:checked').value;
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            let cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                let cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    fetch('/checkout/', {  
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({
+            restaurant_id: cart[0].restaurant_id,
+            payment_method: selectedMethod,  // 🛠️ Passing value to python view engine mappings
+            items: cart.map(item => ({
+                menu_item_id: item.menu_item,
+                quantity: item.quantity
+            }))
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            if (data.is_cod) {
+                // Cash On Delivery handling routes directly to Success URL parameters setup
+                window.location.href = data.redirect_url;
+            } else if (data.stripe_url) {
+                // Online Stripe integration mapping URL redirect link fallback execution
+                window.location.href = data.stripe_url;
+            }
+        } else {
+            alert("Error: " + data.message);
+        }
+    })
+    .catch(error => console.error('Error:', error));
+}
+
+function redirectToOrders() {
+    window.location.href = '/orders/';
+}
+</script>
+{% endblock %}

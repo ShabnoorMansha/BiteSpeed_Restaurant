@@ -1,0 +1,80 @@
+{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="hero-section text-center text-white d-flex align-items-center justify-content-center flex-column" style="height: 350px; border-radius: 20px; box-shadow: inset 0 0 0 2000px rgba(0, 0, 0, 0.55);">
+    <h1 class="display-4 fw-bold mb-2">Craving Something Delicious?</h1>
+    <p class="lead mb-4">Order from the finest restaurants around town instantly.</p>
+    
+    <form method="GET" action="{% url 'home-web' %}" class="w-50 mx-auto">
+        <div class="position-relative">
+            <input type="text" name="search" class="form-control form-control-lg rounded-pill ps-4 shadow" 
+                   placeholder="Search for your favorite food or restaurant..." value="{{ query|default:'' }}">
+            <button type="submit" class="btn btn-danger rounded-pill position-absolute top-50 end-0 translate-middle-y me-2 px-4" style="height: 80%;">Search</button>
+        </div>
+    </form>
+</div>
+
+<div class="my-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="fw-bold text-dark">
+            {% if query %}
+                <i class="fa-solid fa-magnifying-glass text-danger me-2"></i>Search Results for "{{ query }}"
+            {% else %}
+                <i class="fa-solid fa-fire text-danger me-2"></i>Explore Popular Restaurants
+            {% endif %}
+        </h3>
+        {% if not query %}
+            <span class="badge bg-danger px-3 py-2 rounded-pill">Featured</span>
+        {% endif %}
+    </div>
+    
+    <div class="row g-4">
+        {% if restaurants %}
+            {% for restaurant in restaurants %}
+            <div class="col-md-4 col-sm-6">
+                <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden position-relative" style="transition: transform 0.3s;">
+                    
+                    {% if restaurant.image %}
+                        <img src="{{ restaurant.image.url }}" class="card-img-top" alt="{{ restaurant.name }}" style="height: 200px; object-fit: cover;">
+                    {% else %}
+                        {% if "burger" in restaurant.name.lower %}
+                            <img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?q=80&w=600" class="card-img-top" alt="Burger" style="height: 200px; object-fit: cover;">
+                        {% elif "savour" in restaurant.name.lower %}
+                            <img src="https://images.unsplash.com/photo-1633945274405-b6c8069047b0?q=80&w=600" class="card-img-top" alt="Rice Dish" style="height: 200px; object-fit: cover;">
+                        {% else %}
+                            <img src="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?q=80&w=500" class="card-img-top" alt="Default Food" style="height: 200px; object-fit: cover;">
+                        {% endif %}
+                    {% endif %}
+                    
+                    <div class="card-body p-4">
+                        <h5 class="card-title fw-bold text-dark mb-1">{{ restaurant.name }}</h5>
+                        <p class="text-muted small mb-2"><i class="fa-solid fa-map-marker-alt text-danger me-1"></i> {{ restaurant.address }}</p>
+                        <p class="card-text text-secondary mb-3"><i class="fa-solid fa-phone text-muted me-1"></i> {{ restaurant.phone }}</p>
+                        
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                            <span class="text-warning fw-bold"><i class="fa-solid fa-star"></i> 4.5 <span class="text-muted small">(100+)</span></span>
+                            <a href="{% url 'menu-web' restaurant.id %}" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-semibold">View Menu</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="col-12 text-center py-5">
+                <div class="p-5 bg-white rounded-4 shadow-sm mx-auto" style="max-width: 500px;">
+                    <i class="fa-solid fa-store-slash text-muted display-1 mb-4"></i>
+                    <h4 class="fw-bold text-dark">No Restaurants Found</h4>
+                    <p class="text-muted mb-4">Aapki search query ke mutabiq koi restaurant nahi mila. Dobara sahi naam se try karein ya poori list dekhne ke liye Home par click karein.</p>
+                    <a href="{% url 'home-web' %}" class="btn btn-danger rounded-pill px-4">Back to Home</a>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+    .card:hover {
+        transform: translateY(-8px);
+    }
+</style>
+{% endblock %}
